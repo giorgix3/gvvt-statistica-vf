@@ -147,7 +147,7 @@ class FlightAssembler
      */
     public function prepareSummary(array $assembledFlights): array
     {
-        $zero     = ['TS'=>0,'TN'=>0,'TP'=>0,'AS'=>0,'AN'=>0,'AP'=>0,'DG'=>0,'TT'=>0,'AT'=>0,'GT'=>0];
+        $zero     = ['TS'=>0,'TN'=>0,'TP'=>0,'AS'=>0,'AN'=>0,'AP'=>0,'DG'=>0,'TT'=>0,'AT'=>0,'GT'=>0]; // all values are always int
         $aircraft = [];
 
         foreach ($assembledFlights as $flight) {
@@ -156,7 +156,7 @@ class FlightAssembler
                 $aircraft[$callsign] = $zero;
             }
 
-            $landings = (int)($flight['landingcount'] ?? 1);
+            $landings = max(0, (int)($flight['landingcount'] ?? 1));
 
             if (isset($flight['ftid_gld'])) {
                 // Tow-plane: classify by glider's ftid
@@ -190,11 +190,15 @@ class FlightAssembler
             }
         }
 
-        // Compute totals
+        // Compute totals — all values are int throughout, safe to echo without escaping
         foreach ($aircraft as $cs => &$row) {
             $row['TT'] = $row['TS'] + $row['TN'] + $row['TP'];
             $row['AT'] = $row['AS'] + $row['AN'] + $row['AP'];
             $row['GT'] = $row['TT'] + $row['AT'];
+            // Explicitly re-cast to guarantee int type in the returned array
+            foreach (array_keys($row) as $k) {
+                $row[$k] = (int)$row[$k];
+            }
         }
         unset($row);
 
