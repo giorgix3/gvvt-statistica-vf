@@ -178,6 +178,7 @@ class VereinsfliegerClient
 
         curl_setopt_array($ch, [
             CURLOPT_URL            => $url,
+            CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4, // force IPv4: vereinsflieger.de answers 503 over IPv6
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_SSL_VERIFYPEER => true,
