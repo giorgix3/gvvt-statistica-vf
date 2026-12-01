@@ -12,3 +12,5 @@ composer.phar
 
 # macOS
 .DS_Store
+
+.idea
