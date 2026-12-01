@@ -15,22 +15,37 @@ use Gvvt\VereinsfliegerClient;
 
 Env::load(__DIR__ . '/.env');
 
+// Initialise CSRF token for this session
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
     && !empty($_POST['username'])
     && !empty($_POST['password'])
 ) {
-    $vf = new VereinsfliegerClient();
-    if ($vf->signIn(
-        trim($_POST['username']),
-        $_POST['password']
-    )) {
-        $_SESSION['vf_token'] = $vf->getToken();
-        header('Location: report.php');
-        exit;
+    // Validate CSRF token before touching credentials
+    if (empty($_POST['csrf_token'])
+        || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+    ) {
+        $error = 'Invalid request. Please try again.';
+    } else {
+        $vf = new VereinsfliegerClient();
+        if ($vf->signIn(
+            trim($_POST['username']),
+            $_POST['password']
+        )) {
+            // Prevent session fixation: rotate the session ID on login
+            session_regenerate_id(true);
+            $_SESSION['vf_token']   = $vf->getToken();
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32)); // rotate token after use
+            header('Location: report.php');
+            exit;
+        }
+        $error = 'Wrong username or password. Please try again.';
     }
-    $error = 'Wrong username or password. Please try again.';
 }
 
 $selfUrl = htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES, 'UTF-8');
@@ -202,6 +217,8 @@ $selfUrl = htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES, 'UTF-8');
                autocomplete="current-password"
                required>
       </div>
+      <input type="hidden" name="csrf_token"
+             value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
       <button class="btn-primary" type="submit">Accedi</button>
     </form>
 
